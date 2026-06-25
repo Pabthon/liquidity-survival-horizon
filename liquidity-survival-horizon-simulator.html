@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Survival Horizon Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12161D;
+    --bg-panel:#1A2029;
+    --border:#272F39;
+    --border-soft:#1F2630;
+    --text-primary:#ECE8E1;
+    --text-secondary:#9AA3AE;
+    --text-tertiary:#5C6675;
+    --accent:#4FB8AE;
+    --green:#5BAE8E; --green-bg:rgba(91,174,142,0.13);
+    --amber:#DB9A4C; --amber-bg:rgba(219,154,76,0.14);
+    --red:#CC5C49; --red-bg:rgba(204,92,73,0.16);
+    --font-display:'Space Grotesk',sans-serif;
+    --font-body:'Inter',sans-serif;
+    --font-mono:'IBM Plex Mono',monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{background:var(--bg);}
+  body{color:var(--text-primary);font-family:var(--font-body);line-height:1.55;
+    background-image:linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px),linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px);
+    background-size:26px 26px;padding:0 0 64px;}
+  button{font-family:inherit;cursor:pointer;}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px;}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 28px;}
+
+  header{padding:52px 0 28px;border-bottom:1px solid var(--border-soft);}
+  .eyebrow{font-family:var(--font-mono);font-size:12px;letter-spacing:0.14em;color:var(--accent);text-transform:uppercase;margin-bottom:14px;}
+  h1{font-family:var(--font-display);font-weight:600;font-size:clamp(28px,4vw,42px);letter-spacing:-0.01em;margin-bottom:14px;}
+  .lede{color:var(--text-secondary);max-width:640px;font-size:15.5px;margin-bottom:22px;}
+  .disclaimer{display:flex;gap:10px;align-items:flex-start;background:var(--bg-panel);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:6px;padding:12px 16px;font-size:13.5px;color:var(--text-secondary);max-width:680px;}
+  .disclaimer strong{color:var(--text-primary);}
+
+  .scenario-block{margin:28px 0;}
+  .scenario-label{font-family:var(--font-mono);font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-tertiary);margin-bottom:9px;}
+  .scenario-toggle{display:inline-flex;background:var(--bg-panel);border:1px solid var(--border);border-radius:999px;padding:4px;gap:2px;}
+  .scenario-btn{background:transparent;border:none;color:var(--text-secondary);border-radius:999px;padding:8px 18px;font-size:13px;font-family:var(--font-body);transition:background .15s,color .15s;}
+  .scenario-btn:hover{color:var(--text-primary);}
+  .scenario-btn.active{background:var(--accent);color:#0E1217;font-weight:600;}
+  .scenario-caption{font-size:12.5px;color:var(--text-tertiary);margin-top:9px;max-width:520px;}
+
+  .sim-layout{display:grid;grid-template-columns:330px 1fr;gap:20px;margin-bottom:8px;}
+  @media (max-width:780px){.sim-layout{grid-template-columns:1fr;}}
+  .panel{background:var(--bg-panel);border:1px solid var(--border);border-radius:10px;padding:22px;}
+  .panel-title{font-family:var(--font-display);font-size:15px;font-weight:600;margin-bottom:18px;}
+
+  .control-group{margin-bottom:20px;}
+  .control-group label{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--text-primary);margin-bottom:2px;}
+  .control-value{font-family:var(--font-mono);color:var(--accent);font-size:13px;}
+  .control-caption{font-size:11.5px;color:var(--text-tertiary);margin-top:5px;line-height:1.4;}
+
+  input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:4px;background:var(--border);border-radius:999px;margin:9px 0 3px;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid var(--bg);box-shadow:0 0 0 1px var(--accent);}
+  input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid var(--bg);}
+  input[type=range]::-moz-range-track{height:4px;background:var(--border);border-radius:999px;}
+
+  .bs-reference{margin-top:22px;padding-top:18px;border-top:1px solid var(--border-soft);}
+  .bs-title{font-family:var(--font-mono);font-size:10.5px;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-tertiary);margin-bottom:10px;}
+  .bs-row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-secondary);padding:4px 0;}
+  .bs-row span:last-child{font-family:var(--font-mono);color:var(--text-primary);}
+
+  .result-headline{border-radius:8px;padding:18px 20px;margin-bottom:18px;background:var(--bg);border:1px solid var(--border-soft);border-left:3px solid var(--text-tertiary);}
+  .result-headline[data-status="green"]{border-left-color:var(--green);}
+  .result-headline[data-status="amber"]{border-left-color:var(--amber);}
+  .result-headline[data-status="red"]{border-left-color:var(--red);}
+  .result-label{font-family:var(--font-mono);font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-tertiary);margin-bottom:8px;}
+  .result-value-row{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;}
+  .result-value{font-family:var(--font-mono);font-size:38px;font-weight:500;}
+  .result-headline[data-status="green"] .result-value{color:var(--green);}
+  .result-headline[data-status="amber"] .result-value{color:var(--amber);}
+  .result-headline[data-status="red"] .result-value{color:var(--red);}
+  .result-unit{font-size:14px;color:var(--text-secondary);}
+  .pill{font-family:var(--font-mono);font-size:10.5px;letter-spacing:0.04em;text-transform:uppercase;padding:4px 9px;border-radius:999px;}
+  .pill.green{color:var(--green);background:var(--green-bg);}
+  .pill.amber{color:var(--amber);background:var(--amber-bg);}
+  .pill.red{color:var(--red);background:var(--red-bg);}
+  .result-sub{font-size:13.5px;color:var(--text-secondary);}
+
+  .view-toggle{display:flex;gap:6px;margin-bottom:14px;}
+  .view-btn{background:transparent;border:1px solid var(--border);color:var(--text-secondary);border-radius:999px;padding:6px 14px;font-size:12.5px;font-family:var(--font-body);transition:border-color .15s,color .15s,background .15s;}
+  .view-btn:hover{border-color:var(--accent);color:var(--text-primary);}
+  .view-btn.active{background:var(--accent);border-color:var(--accent);color:#0E1217;font-weight:600;}
+
+  .chart-wrap{margin-bottom:18px;position:relative;}
+  .chart-wrap.hidden{display:none;}
+  .ladder-chart{width:100%;height:auto;aspect-ratio:560/280;display:block;}
+
+  .flow-bar{fill:var(--accent);opacity:0.45;transition:opacity .1s;}
+  .flow-bar.hovered{opacity:0.9;}
+  .hover-slice{fill:transparent;pointer-events:all;cursor:crosshair;}
+  .hover-slice:hover{fill:rgba(255,255,255,0.035);}
+  .hover-guide{stroke:var(--accent);stroke-width:1;stroke-dasharray:2,2;pointer-events:none;transition:opacity .08s;}
+  .hover-dot{fill:var(--accent);stroke:var(--bg);stroke-width:1.5;pointer-events:none;transition:opacity .08s;}
+
+  .chart-tooltip{position:absolute;display:none;background:var(--bg);border:1px solid var(--accent);border-radius:6px;padding:8px 10px;font-size:11.5px;font-family:var(--font-mono);color:var(--text-primary);pointer-events:none;white-space:nowrap;z-index:10;box-shadow:0 4px 14px rgba(0,0,0,0.4);line-height:1.6;}
+  .chart-tooltip .tt-day{color:var(--accent);font-weight:600;margin-bottom:2px;display:block;}
+
+  .table-wrap{margin-bottom:18px;display:none;max-height:280px;overflow-y:auto;border:1px solid var(--border-soft);border-radius:8px;}
+  .table-wrap.shown{display:block;}
+  .history-table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  .history-table th{position:sticky;top:0;background:var(--bg-panel);text-align:left;font-family:var(--font-mono);font-size:10px;letter-spacing:0.05em;text-transform:uppercase;color:var(--text-tertiary);padding:7px 10px;border-bottom:1px solid var(--border);}
+  .history-table td{padding:5px 10px;border-bottom:1px solid var(--border-soft);font-family:var(--font-mono);}
+  .history-table tr.survival-row td{color:var(--red);font-weight:600;background:rgba(204,92,73,0.10);}
+  .history-table tr:hover td{background:rgba(255,255,255,0.03);}
+
+  .stat-row{display:flex;flex-wrap:wrap;gap:14px;}
+  .stat-box{background:var(--bg);border:1px solid var(--border-soft);border-radius:8px;padding:14px 16px;flex:1 1 200px;}
+  .stat-label{font-family:var(--font-mono);font-size:10.5px;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-tertiary);margin-bottom:6px;}
+  .stat-value{font-family:var(--font-mono);font-size:20px;font-weight:500;}
+  .stat-sub{font-size:11.5px;color:var(--text-tertiary);margin-top:2px;}
+  .composition-bar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--border-soft);margin:9px 0 8px;}
+  .composition-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--text-secondary);}
+
+  footer{margin-top:54px;padding-top:34px;border-top:1px solid var(--border-soft);}
+  footer h3{font-family:var(--font-display);font-size:16px;font-weight:600;margin-bottom:8px;}
+  footer p{font-size:13.5px;color:var(--text-secondary);max-width:680px;margin-bottom:18px;}
+  .colophon{font-family:var(--font-mono);font-size:12px;color:var(--text-tertiary);margin-top:10px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Liquidity Risk · Illustrative Stress Model</div>
+    <h1>Survival Horizon Simulator</h1>
+    <p class="lede">Adjust deposit run-off, wholesale rollover, and contingent drawdown assumptions and watch the liquidity buffer's survival horizon recalculate live — the same mechanic an ILAAP survival-horizon test runs, simplified to first principles.</p>
+    <div class="disclaimer">
+      <span>⚠</span>
+      <span><strong>Synthetic data only.</strong> All balance sheet figures and assumptions below are illustrative, built for this exercise. No real balance sheet, customer, or company data (Revolut's or anyone else's) is used anywhere in this tool.</span>
+    </div>
+  </header>
+
+  <div class="scenario-block">
+    <div class="scenario-label">Quick scenarios</div>
+    <div class="scenario-toggle" id="presetToggle"></div>
+    <p class="scenario-caption">Loads a preset combination of assumptions below — adjust any slider afterwards to explore your own scenario.</p>
+  </div>
+
+  <div class="sim-layout">
+    <div class="panel">
+      <div class="panel-title">Stress assumptions</div>
+
+      <div class="control-group">
+        <label for="slider-buffer"><span>Liquidity buffer (HQLA)</span><span class="control-value" id="val-buffer"></span></label>
+        <input type="range" id="slider-buffer" min="2000" max="6000" step="100">
+        <p class="control-caption">High-quality liquid assets available to absorb outflows.</p>
+      </div>
+
+      <div class="control-group">
+        <label for="slider-runoff"><span>Retail deposit run-off (week 1)</span><span class="control-value" id="val-runoff"></span></label>
+        <input type="range" id="slider-runoff" min="0.3" max="4.0" step="0.1">
+        <p class="control-caption">Daily % of retail deposits withdrawn in days 1–7; assumed to halve from day 8 onward.</p>
+      </div>
+
+      <div class="control-group">
+        <label for="slider-wholesale"><span>Wholesale non-rollover (30d)</span><span class="control-value" id="val-wholesale"></span></label>
+        <input type="range" id="slider-wholesale" min="0" max="100" step="5">
+        <p class="control-caption">Share of wholesale funding assumed not renewed over the 30-day window, spread evenly.</p>
+      </div>
+
+      <div class="control-group">
+        <label for="slider-contingent"><span>Contingent drawdown (day 1)</span><span class="control-value" id="val-contingent"></span></label>
+        <input type="range" id="slider-contingent" min="0" max="60" step="5">
+        <p class="control-caption">Share of committed undrawn facilities assumed drawn immediately as stress hits.</p>
+      </div>
+
+      <div class="bs-reference">
+        <div class="bs-title">Balance sheet assumptions (fixed)</div>
+        <div class="bs-row"><span>Retail deposits</span><span>€18.0bn</span></div>
+        <div class="bs-row"><span>Wholesale funding</span><span>€3.0bn</span></div>
+        <div class="bs-row"><span>Committed facilities</span><span>€0.9bn</span></div>
+        <div class="bs-row"><span>Daily contractual inflow</span><span>€25m</span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="result-headline" id="resultHeadline">
+        <div class="result-label">Survival horizon</div>
+        <div class="result-value-row">
+          <span class="result-value" id="resultDays">—</span>
+          <span class="result-unit">days</span>
+          <span class="pill" id="resultPill"></span>
+        </div>
+        <div class="result-sub" id="resultSub"></div>
+      </div>
+      <div class="view-toggle" id="viewToggle"></div>
+      <div class="chart-wrap" id="chartWrap">
+        <svg class="ladder-chart" id="ladderChart" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div class="chart-tooltip" id="chartTooltip"></div>
+      </div>
+      <div class="table-wrap" id="tableWrap"></div>
+      <div class="stat-row" id="statRow"></div>
+    </div>
+  </div>
+
+  <footer>
+    <h3>How the model works</h3>
+    <p>Each day, three outflow drivers are projected against the buffer: retail deposit run-off (front-loaded — full rate for the first week, then halved), wholesale funding that isn't rolled over (spread evenly across the 30 days), and a one-time contingent facility drawdown on day 1, which is how a sudden-stop shock is typically modelled. A small fixed daily contractual inflow partially offsets these. The survival horizon is the first day the cumulative net outflow exceeds the starting buffer.</p>
+    <h3>What the colours mean</h3>
+    <p>Green: the buffer survives the full 30-day window. Amber: it's exhausted between day 15 and day 29 — within an illustrative internal trigger range. Red: exhausted before day 15 — illustrative of the kind of finding that would warrant immediate escalation and activation of a Contingency Funding Plan.</p>
+    <h3>A deliberate simplification</h3>
+    <p>This is built to demonstrate the mechanic of a survival-horizon stress test, not to replicate one. A real ILAAP calibrates run-off rates, rollover assumptions, and contingent drawdowns against the bank's own historical behaviour, peer benchmarks, and regulatory guidance — none of which this exercise attempts to reproduce.</p>
+    <p class="colophon">Built as a personal exercise applying a simplified survival-horizon stress framework to a liquidity risk context, with assistance from Claude. All data is synthetic.</p>
+  </footer>
+</div>
+
+<script>
+const BALANCE_SHEET = { retailDeposits:18000, wholesaleFunding:3000, committedFacilities:900, dailyInflow:25 };
+
+const PRESETS = {
+  calm:     {buffer:5000, runoff:0.6, wholesale:15, contingent:10},
+  stressed: {buffer:4000, runoff:1.2, wholesale:35, contingent:25},
+  severe:   {buffer:3000, runoff:3.0, wholesale:70, contingent:45}
+};
+const PRESET_LIST = [{key:"calm",label:"Calm"},{key:"stressed",label:"Stressed"},{key:"severe",label:"Severe"}];
+
+let state = {...PRESETS.stressed};
+let activePreset = "stressed";
+let currentView = "chart";
+
+function simulate(s){
+  const bs = BALANCE_SHEET;
+  const series = [{day:0, remaining:s.buffer, netOutflow:0, retail:0, wholesale:0, contingent:0}];
+  let cum = 0, retailCum = 0, wholesaleCum = 0, contingentCum = 0;
+  for(let d=1; d<=30; d++){
+    const retail = bs.retailDeposits * (d<=7 ? s.runoff : s.runoff/2) / 100;
+    const wholesale = bs.wholesaleFunding * s.wholesale/100/30;
+    const contingent = d===1 ? bs.committedFacilities * s.contingent/100 : 0;
+    const net = retail + wholesale + contingent - bs.dailyInflow;
+    cum += net;
+    retailCum += retail; wholesaleCum += wholesale; contingentCum += contingent;
+    series.push({day:d, remaining: s.buffer - cum, netOutflow: net, retail, wholesale, contingent});
+  }
+  let survivalDay = null;
+  for(const pt of series){ if(pt.day > 0 && pt.remaining <= 0){ survivalDay = pt.day; break; } }
+  const peak = series.slice(1).reduce((a,b) => b.netOutflow > a.netOutflow ? b : a, series[1]);
+  return { series, survivalDay, survives: survivalDay===null, finalRemaining: series[30].remaining, peak,
+    composition:{retail:retailCum, wholesale:wholesaleCum, contingent:contingentCum} };
+}
+
+function statusFor(r){
+  if(r.survives) return "green";
+  if(r.survivalDay >= 15) return "amber";
+  return "red";
+}
+
+function syncLabels(){
+  document.getElementById("val-buffer").textContent = "€"+(state.buffer/1000).toFixed(1)+"bn";
+  document.getElementById("val-runoff").textContent = state.runoff.toFixed(1)+"%/day";
+  document.getElementById("val-wholesale").textContent = state.wholesale.toFixed(0)+"%";
+  document.getElementById("val-contingent").textContent = state.contingent.toFixed(0)+"%";
+}
+
+function renderPresetButtons(){
+  const el = document.getElementById("presetToggle");
+  el.innerHTML = PRESET_LIST.map(p => `<button class="scenario-btn ${p.key===activePreset?'active':''}" data-preset="${p.key}">${p.label}</button>`).join("");
+  el.querySelectorAll(".scenario-btn").forEach(btn => btn.addEventListener("click", () => applyPreset(btn.dataset.preset)));
+}
+
+function applyPreset(key){
+  activePreset = key;
+  state = {...PRESETS[key]};
+  document.getElementById("slider-buffer").value = state.buffer;
+  document.getElementById("slider-runoff").value = state.runoff;
+  document.getElementById("slider-wholesale").value = state.wholesale;
+  document.getElementById("slider-contingent").value = state.contingent;
+  syncLabels();
+  renderPresetButtons();
+  render();
+}
+
+function bindSlider(id, key){
+  document.getElementById("slider-"+id).addEventListener("input", e => {
+    state[key] = parseFloat(e.target.value);
+    activePreset = null;
+    renderPresetButtons();
+    syncLabels();
+    render();
+  });
+}
+
+function renderStats(r){
+  const total = r.composition.retail + r.composition.wholesale + r.composition.contingent;
+  const pct = v => total>0 ? Math.round(v/total*100) : 0;
+  document.getElementById("statRow").innerHTML = `
+    <div class="stat-box">
+      <div class="stat-label">Peak daily net outflow</div>
+      <div class="stat-value">€${Math.round(r.peak.netOutflow)}m</div>
+      <div class="stat-sub">Day ${r.peak.day}</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Outflow composition (30d)</div>
+      <div class="composition-bar">
+        <span style="width:${pct(r.composition.retail)}%;background:var(--accent)"></span>
+        <span style="width:${pct(r.composition.wholesale)}%;background:var(--amber)"></span>
+        <span style="width:${pct(r.composition.contingent)}%;background:var(--red)"></span>
+      </div>
+      <div class="composition-legend">
+        <span>● Retail ${pct(r.composition.retail)}%</span>
+        <span>● Wholesale ${pct(r.composition.wholesale)}%</span>
+        <span>● Contingent ${pct(r.composition.contingent)}%</span>
+      </div>
+    </div>
+  `;
+}
+
+function renderViewToggle(){
+  const el = document.getElementById("viewToggle");
+  el.innerHTML = `
+    <button class="view-btn ${currentView==='chart'?'active':''}" data-view="chart">Chart</button>
+    <button class="view-btn ${currentView==='table'?'active':''}" data-view="table">Table</button>
+  `;
+  el.querySelectorAll(".view-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      currentView = btn.dataset.view;
+      renderViewToggle();
+      applyViewVisibility();
+    });
+  });
+}
+
+function applyViewVisibility(){
+  document.getElementById("chartWrap").classList.toggle("hidden", currentView !== "chart");
+  document.getElementById("tableWrap").classList.toggle("shown", currentView === "table");
+}
+
+function renderTable(r){
+  const rows = r.series.map(p => {
+    const isSurvival = r.survivalDay !== null && p.day === r.survivalDay;
+    const outflowCell = p.day === 0 ? "—" : (p.netOutflow>=0?"+":"") + "€" + Math.round(p.netOutflow) + "m";
+    return `<tr class="${isSurvival?'survival-row':''}"><td>Day ${p.day}</td><td>${outflowCell}</td><td>€${Math.round(p.remaining)}m</td></tr>`;
+  }).join("");
+  document.getElementById("tableWrap").innerHTML = `
+    <table class="history-table">
+      <thead><tr><th>Day</th><th>Net outflow</th><th>Buffer remaining</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+function renderChart(r, status){
+  const w=560, H=280, padL=42, padR=10;
+  const topY0=14, topY1=148;
+  const barY0=160, barY1=238;
+  const labelY=H-10;
+
+  const x = d => padL + (d/30)*(w-padL-padR);
+
+  const vals = r.series.map(p=>p.remaining);
+  const minV = Math.min(0, ...vals) * 1.15;
+  const maxV = Math.max(...vals) * 1.08;
+  const yTop = v => topY1 - ((v-minV)/(maxV-minV))*(topY1-topY0);
+
+  const flows = r.series.slice(1).map(p=>p.netOutflow);
+  const minF = Math.min(0, ...flows) * 1.2;
+  const maxF = Math.max(...flows, 1) * 1.15;
+  const yBar = v => barY1 - ((v-minF)/(maxF-minF))*(barY1-barY0);
+  const zeroBarY = yBar(0);
+
+  const colorVar = status==="red" ? "var(--red)" : status==="amber" ? "var(--amber)" : "var(--green)";
+  const points = r.series.map(p => `${x(p.day)},${yTop(p.remaining)}`).join(" ");
+  const zeroTopY = yTop(0);
+  const areaPoints = `${x(0)},${zeroTopY} ` + points + ` ${x(30)},${zeroTopY}`;
+
+  let crossMarker = "";
+  if(!r.survives){
+    const sx = x(r.survivalDay);
+    crossMarker = `
+      <line x1="${sx}" y1="${topY0}" x2="${sx}" y2="${barY1}" stroke="var(--red)" stroke-width="1" stroke-dasharray="3,3" opacity="0.55"/>
+      <circle cx="${sx}" cy="${zeroTopY}" r="4" fill="var(--red)"/>
+      <text x="${sx+6}" y="${topY0+10}" font-family="IBM Plex Mono" font-size="10" fill="var(--red)">Day ${r.survivalDay}</text>
+    `;
+  }
+
+  const barW = ((w-padL-padR)/30)*0.6;
+  const bars = r.series.slice(1).map(p => {
+    const by = yBar(p.netOutflow);
+    const top = Math.min(by, zeroBarY);
+    const height = Math.max(Math.abs(by - zeroBarY), 1);
+    return `<rect class="flow-bar" id="bar-${p.day}" x="${x(p.day)-barW/2}" y="${top}" width="${barW}" height="${height}"/>`;
+  }).join("");
+
+  const xLabels = [0,5,10,15,20,25,30].map(d => `<text x="${x(d)}" y="${labelY}" font-family="IBM Plex Mono" font-size="9" fill="var(--text-tertiary)" text-anchor="middle">${d}</text>`).join("");
+
+  const sliceW = (w-padL-padR)/30;
+  const slices = r.series.map(p => `<rect class="hover-slice" data-day="${p.day}" x="${x(p.day)-sliceW/2}" y="${topY0}" width="${sliceW}" height="${barY1-topY0}"/>`).join("");
+
+  const svg = document.getElementById("ladderChart");
+  svg.setAttribute("viewBox", `0 0 ${w} ${H}`);
+  svg.innerHTML = `
+    <text x="${padL}" y="${topY0+2}" font-family="IBM Plex Mono" font-size="9" fill="var(--text-tertiary)">Buffer remaining (€m)</text>
+    <line x1="${padL}" y1="${zeroTopY}" x2="${w-padR}" y2="${zeroTopY}" stroke="var(--text-tertiary)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/>
+    <polygon points="${areaPoints}" fill="${colorVar}" opacity="0.12"/>
+    <polyline points="${points}" fill="none" stroke="${colorVar}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${crossMarker}
+
+    <text x="${padL}" y="${barY0-5}" font-family="IBM Plex Mono" font-size="9" fill="var(--text-tertiary)">Net daily flow (€m)</text>
+    <line x1="${padL}" y1="${zeroBarY}" x2="${w-padR}" y2="${zeroBarY}" stroke="var(--text-tertiary)" stroke-width="1" stroke-dasharray="2,2" opacity="0.5"/>
+    ${bars}
+
+    ${xLabels}
+
+    <line id="hoverGuide" class="hover-guide" x1="0" y1="${topY0}" x2="0" y2="${barY1}" opacity="0"></line>
+    <circle id="hoverDot" class="hover-dot" r="4" cx="0" cy="0" opacity="0"></circle>
+
+    ${slices}
+  `;
+
+  wireChartHover(r, x, yTop);
+}
+
+function wireChartHover(r, x, yTop){
+  const svg = document.getElementById("ladderChart");
+  const tooltip = document.getElementById("chartTooltip");
+  const guide = document.getElementById("hoverGuide");
+  const dot = document.getElementById("hoverDot");
+  let lastBarId = null;
+
+  svg.querySelectorAll(".hover-slice").forEach(slice => {
+    slice.addEventListener("mouseenter", evt => {
+      const day = parseInt(slice.dataset.day, 10);
+      const point = r.series[day];
+      const sx = x(day);
+      const sy = yTop(point.remaining);
+
+      guide.setAttribute("x1", sx); guide.setAttribute("x2", sx);
+      guide.style.opacity = "1";
+      dot.setAttribute("cx", sx); dot.setAttribute("cy", sy);
+      dot.style.opacity = "1";
+
+      if(lastBarId !== null){
+        const prevBar = document.getElementById("bar-"+lastBarId);
+        if(prevBar) prevBar.classList.remove("hovered");
+      }
+      const bar = document.getElementById("bar-"+day);
+      if(bar){ bar.classList.add("hovered"); lastBarId = day; } else { lastBarId = null; }
+
+      const flowText = day === 0 ? "—" : (point.netOutflow>=0?"+":"") + "€" + Math.round(point.netOutflow) + "m";
+      tooltip.innerHTML = `<span class="tt-day">Day ${day}</span>Net flow: ${flowText}<br>Buffer remaining: €${Math.round(point.remaining)}m`;
+      tooltip.style.display = "block";
+      positionTooltip(evt);
+    });
+    slice.addEventListener("mousemove", positionTooltip);
+    slice.addEventListener("mouseleave", () => {
+      tooltip.style.display = "none";
+      guide.style.opacity = "0";
+      dot.style.opacity = "0";
+      if(lastBarId !== null){
+        const prevBar = document.getElementById("bar-"+lastBarId);
+        if(prevBar) prevBar.classList.remove("hovered");
+        lastBarId = null;
+      }
+    });
+  });
+}
+
+function positionTooltip(evt){
+  const wrap = document.getElementById("chartWrap");
+  const wrapRect = wrap.getBoundingClientRect();
+  const tooltip = document.getElementById("chartTooltip");
+  const tooltipWidth = 170;
+  let left = evt.clientX - wrapRect.left + 14;
+  let top = evt.clientY - wrapRect.top - 12;
+  if(left + tooltipWidth > wrapRect.width) left = evt.clientX - wrapRect.left - tooltipWidth - 8;
+  if(top < 0) top = 4;
+  tooltip.style.left = left + "px";
+  tooltip.style.top = top + "px";
+}
+
+function render(){
+  const r = simulate(state);
+  const status = statusFor(r);
+  document.getElementById("resultDays").textContent = r.survives ? "30+" : r.survivalDay;
+  const pill = document.getElementById("resultPill");
+  pill.textContent = status; pill.className = "pill " + status;
+  document.getElementById("resultHeadline").dataset.status = status;
+  document.getElementById("resultSub").textContent = r.survives
+    ? `Buffer stays positive throughout the 30-day window (€${Math.round(r.finalRemaining)}m remaining on day 30).`
+    : `Buffer exhausted on day ${r.survivalDay} of the 30-day stress window.`;
+  renderStats(r);
+  renderChart(r, status);
+  renderTable(r);
+  applyViewVisibility();
+}
+
+bindSlider("buffer","buffer");
+bindSlider("runoff","runoff");
+bindSlider("wholesale","wholesale");
+bindSlider("contingent","contingent");
+renderViewToggle();
+applyPreset("stressed");
+</script>
+</body>
+</html>
